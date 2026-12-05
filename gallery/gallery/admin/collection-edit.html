@@ -28,7 +28,7 @@
 {{range $photo := .photos}}
     <div class="photo-tile{{if eq $photo.Published 0}} unpublished{{end}}" data-id="{{$photo.ID}}">
         <span class="photo-hidden" title="Not published"><i class="fa-solid fa-eye-slash"></i></span>
-        <a href="/admin/gallery/edit/{{$photo.ID}}" title="{{$photo.Caption}}">
+        <a href="/admin/gallery/edit/{{$photo.ID}}" {{if $photo.Title}}title="{{$photo.Title}}"{{end}}>
             <img src="{{photoURL $photo.ThumbFile}}" alt="" loading="lazy">
         </a>
         <a class="del change-photo" data-action="remove" href="#" title="Remove from the collection"><i class="fa-solid fa-circle-xmark"></i></a>

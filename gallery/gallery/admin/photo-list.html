@@ -23,7 +23,7 @@
     <div class="photo-tile{{if eq $photo.Published 0}} unpublished{{end}}">
         <span class="photo-hidden" title="Not published"><i class="fa-solid fa-eye-slash"></i></span>
         <input type="checkbox" class="photo-select" value="{{$photo.ID}}" title="Select">
-        <a href="/admin/gallery/edit/{{$photo.ID}}" title="{{$photo.Caption}}">
+        <a href="/admin/gallery/edit/{{$photo.ID}}" {{if $photo.Title}}title="{{$photo.Title}}"{{end}}>
             <img src="{{photoURL $photo.ThumbFile}}" alt="" loading="lazy">
         </a>
         <span class="photo-source">{{if eq $photo.Source "instagram"}}<i class="fa-brands fa-instagram" title="Instagram"></i>{{else if eq $photo.Source "upload"}}<i class="fa-solid fa-camera" title="Upload"></i>{{else}}{{$photo.Source}}{{end}}</span>

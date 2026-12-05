@@ -18,7 +18,7 @@
 {{range $t := .tiles}}
     <div class="photo-result">
         <div class="photo-tile{{if eq $t.Photo.Published 0}} unpublished{{end}}">
-            <a href="/admin/gallery/edit/{{$t.Photo.ID}}" title="{{$t.Photo.Caption}}">
+            <a href="/admin/gallery/edit/{{$t.Photo.ID}}" {{if $t.Photo.Title}}title="{{$t.Photo.Title}}"{{end}}>
                 <img src="{{photoURL $t.Photo.ThumbFile}}" alt="" loading="lazy">
             </a>
         </div>

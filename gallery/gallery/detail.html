@@ -1,9 +1,9 @@
 <div class="photo-detail">
     {{if .photo.Title}}<h2><a href="/gallery/{{.photo.ID}}">{{.photo.Title}}</a></h2>{{end}}
 
-    <a href="{{photoURL .photo.File}}"><img class="photo-large" src="{{photoURL .photo.DisplayFile}}" alt="{{if .photo.Title}}{{.photo.Title}}{{else}}{{.photo.Caption}}{{end}}"></a>
+    <a href="{{photoURL .photo.File}}"><img class="photo-large" src="{{photoURL .photo.DisplayFile}}" alt="{{or .photo.Title "Photo"}}"></a>
 
-    {{if .photo.Caption}}<p class="photo-caption">{{.photo.Caption}}</p>{{end}}
+    {{if .photo.Caption}}{{if .photo.Markdown}}<div>{{.photo.CaptionHTML}}</div>{{else}}<p class="photo-caption">{{.photo.Caption}}</p>{{end}}{{end}}
 
     <div class="photo-info{{if .photo.HasGPS}} has-locator{{end}}">
         <div class="photo-data">

@@ -263,6 +263,7 @@ func (a *App) Bind(r chi.Router) {
 		r.Get("/map.json", a.mapSpots)
 		r.Get("/collections", a.collections)
 		r.Get("/collections/{slug:[^/]+}", a.collection)
+		r.Get("/collections/{slug:[^/]+}/map.json", a.collectionSpots)
 		r.Get("/{id:[^/]+}", a.detail)
 		r.Get("/", a.list)
 	})
@@ -357,6 +358,11 @@ func (a *App) mapSpots(w http.ResponseWriter, req *http.Request) {
 		app.Http500("loading photos", w, err)
 		return
 	}
+	a.writeSpots(w, photos)
+}
+
+// writeSpots answers with the places of photos, which must all have one.
+func (a *App) writeSpots(w http.ResponseWriter, photos []Photo) {
 	url := photoURLFunc(a.fss)
 	spots := make([]Spot, 0, len(photos))
 	for i := range photos {

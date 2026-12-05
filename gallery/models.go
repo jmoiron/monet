@@ -3,12 +3,14 @@ package gallery
 import (
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"path"
 	"strings"
 	"time"
 
 	"github.com/jmoiron/monet/db"
 	"github.com/jmoiron/monet/db/monarch"
+	"github.com/jmoiron/monet/mtr"
 )
 
 // Sources a photo can come from.
@@ -369,6 +371,11 @@ type Album struct {
 	Published   int    `db:"published"`
 	CreatedAt   int64  `db:"created_at"`
 	UpdatedAt   int64  `db:"updated_at"`
+}
+
+// DescriptionHTML is the description, which is markdown.
+func (a Album) DescriptionHTML() template.HTML {
+	return template.HTML(mtr.RenderMarkdown(a.Description))
 }
 
 // recordImport keeps a note of an import that has finished: when it ran, and

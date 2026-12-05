@@ -42,8 +42,15 @@ func (a *App) collection(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	reg := mtr.RegistryFromContext(req.Context())
+	var image string
+	if cover := album.CoverOf(photos); cover != nil {
+		image = absoluteURL(req, photoURLFunc(a.fss)(cover.DisplayFile()))
+	}
 	err = reg.RenderWithBase(w, "base", "gallery/collection.html", mtr.Ctx{
 		"title":               album.Title,
+		"ogTitle":             album.Title,
+		"ogDescription":       collectionSummary(album, len(photos)),
+		"ogImage":             image,
 		"collection":          album,
 		"photos":              photos,
 		"extraContainerClass": "wide",

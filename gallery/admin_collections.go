@@ -30,6 +30,7 @@ func (a *Admin) bindCollections(r chi.Router) {
 	r.Post("/gallery/collections/{id:[^/]+}/arrange", a.arrangeCollection)
 	r.Post("/gallery/collections/{id:[^/]+}/sort", a.sortCollection)
 	r.Post("/gallery/collections/{id:[^/]+}/reverse", a.reverseCollection)
+	r.Post("/gallery/collections/{id:[^/]+}/cover", a.coverCollection)
 }
 
 func (a *Admin) collections(w http.ResponseWriter, r *http.Request) {
@@ -295,6 +296,20 @@ func (a *Admin) arrangeCollection(w http.ResponseWriter, r *http.Request) {
 	a.changeCollection(w, r, "Arranged", func(s *AlbumService, album string, ids []string) error {
 		return s.Arrange(album, ids)
 	})
+}
+
+// coverCollection takes the photo to be the cover as the form field "id";
+// without one the cover is the first photo again.
+func (a *Admin) coverCollection(w http.ResponseWriter, r *http.Request) {
+	if err := parseForm(r); err != nil {
+		writeJSON(w, http.StatusBadRequest, jsonMap{"success": false, "error": err.Error()})
+		return
+	}
+	if err := NewAlbumService(a.db).SetCover(chi.URLParam(r, "id"), r.Form.Get("id")); err != nil {
+		writeJSON(w, http.StatusBadRequest, jsonMap{"success": false, "error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, jsonMap{"success": true})
 }
 
 // sortCollection puts the photos in the order they were taken.

@@ -32,6 +32,7 @@
             <img src="{{photoURL $photo.ThumbFile}}" alt="" loading="lazy">
         </a>
         <a class="del change-photo" data-action="remove" href="#" title="Remove from the collection"><i class="fa-solid fa-circle-xmark"></i></a>
+        <a class="photo-cover{{if eq $photo.ID $.collection.CoverID}} current{{end}}" href="#" title="Cover" aria-label="Cover" aria-pressed="{{eq $photo.ID $.collection.CoverID}}"><i class="fa-solid fa-star"></i></a>
     </div>
 {{end}}
 </div>
@@ -103,7 +104,7 @@ $(() => {
     if (window.Sortable) {
         Sortable.create(grid, {
             animation: 150,
-            filter: '.del',
+            filter: '.del, .photo-cover',
             preventOnFilter: false,
             // a finger that is scrolling the page isn't taking a photo with it
             delay: 200,
@@ -132,6 +133,23 @@ $(() => {
     });
     reorder('#sort-time', 'sort');
     reorder('#reverse-order', 'reverse');
+
+    // the star chooses the cover; on the cover, it leaves it to the first photo
+    $('#members-grid .photo-cover').on('click', function(e) {
+        e.preventDefault();
+        const $star = $(this);
+        const chosen = !$star.hasClass('current');
+        const body = new FormData();
+        if (chosen) { body.append('id', $star.closest('.photo-tile').data('id')); }
+        fetch('/admin/gallery/collections/{{.collection.ID}}/cover', {method: 'POST', body})
+            .then(r => r.json())
+            .then(res => {
+                if (!res.success) { throw new Error(res.error || 'failed'); }
+                $('#members-grid .photo-cover').removeClass('current').attr('aria-pressed', 'false');
+                if (chosen) { $star.addClass('current').attr('aria-pressed', 'true'); }
+            })
+            .catch(err => $.flash('Could not set the cover: ' + err.message, 'error'));
+    });
 
     $('.change-photo').on('click', function(e) {
         e.preventDefault();

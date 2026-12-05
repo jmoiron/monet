@@ -40,3 +40,36 @@ func TestArrangeCollection(t *testing.T) {
 	require.NoError(t, albums.Arrange(album.ID, []string{"middle", "stranger"}))
 	assert.Equal(t, []string{"middle", "late", "early"}, order())
 }
+
+func TestCollectionCover(t *testing.T) {
+	_, _, svc := newTestAdmin(t)
+	albums := NewAlbumService(svc.db)
+	album, err := albums.Create("Japan", "")
+	require.NoError(t, err)
+	for _, id := range []string{"first", "second", "outside"} {
+		_, err := svc.db.Exec(`INSERT INTO photo (id, source, file, published) VALUES (?, 'upload', ?, 1)`, id, id+".jpg")
+		require.NoError(t, err)
+	}
+	require.NoError(t, albums.Add(album.ID, "first", "second"))
+	album.Published = 1
+	require.NoError(t, albums.Save(album))
+	cover := func() string {
+		s, err := albums.Summaries(true)
+		require.NoError(t, err)
+		return s[0].Cover()
+	}
+	assert.Equal(t, "first.jpg", cover())
+
+	assert.Error(t, albums.SetCover(album.ID, "outside"))
+	require.NoError(t, albums.SetCover(album.ID, "second"))
+	assert.Equal(t, "second.jpg", cover())
+
+	// a cover that isn't shown, or is gone from the collection, is passed over
+	_, err = svc.db.Exec(`UPDATE photo SET published=0 WHERE id='second'`)
+	require.NoError(t, err)
+	assert.Equal(t, "first.jpg", cover())
+	require.NoError(t, albums.Remove(album.ID, "second"))
+	album, err = albums.Get(album.ID)
+	require.NoError(t, err)
+	assert.Empty(t, album.CoverID)
+}

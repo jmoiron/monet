@@ -203,6 +203,9 @@
 .fa-rotate-right {
   --fa: "\f2f9";
 }
+.fa-star {
+  --fa: "\f005";
+}
 .fa-sun {
   --fa: "\f185";
 }

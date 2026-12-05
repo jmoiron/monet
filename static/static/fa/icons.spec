@@ -50,3 +50,4 @@ fa-solid fa-magnifying-glass
 fa-solid fa-tags
 fa-solid fa-clock
 fa-solid fa-arrow-right-arrow-left
+fa-solid fa-star

@@ -89,6 +89,35 @@ func (s *AlbumService) Save(a *Album) error {
 	return err
 }
 
+// SetCover chooses the photo that stands for an album, which must be in it; ""
+// leaves it to the first.
+func (s *AlbumService) SetCover(albumID, photoID string) error {
+	res, err := s.db.Exec(`UPDATE album SET cover_id=?, updated_at=? WHERE id=?
+		AND (?='' OR EXISTS (SELECT 1 FROM album_photo WHERE album_id=album.id AND photo_id=?))`,
+		photoID, time.Now().Unix(), albumID, photoID, photoID)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return errors.Join(err, errors.New("that photo isn't in the collection"))
+	}
+	return nil
+}
+
+// CoverOf is the photo of photos that stands for the album: the one chosen, if
+// it is among them, or else the first. nil if there are none.
+func (a Album) CoverOf(photos []Photo) *Photo {
+	for i := range photos {
+		if photos[i].ID == a.CoverID {
+			return &photos[i]
+		}
+	}
+	if len(photos) > 0 {
+		return &photos[0]
+	}
+	return nil
+}
+
 // Delete removes the album, but not its photos.
 func (s *AlbumService) Delete(id string) error {
 	return db.With(s.db, func(tx *sqlx.Tx) error {
@@ -191,6 +220,9 @@ func (s *AlbumService) Remove(albumID string, photoIDs ...string) error {
 			if _, err := tx.Exec(`DELETE FROM album_photo WHERE album_id=? AND photo_id=?`, albumID, id); err != nil {
 				return err
 			}
+			if _, err := tx.Exec(`UPDATE album SET cover_id='' WHERE id=? AND cover_id=?`, albumID, id); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -238,7 +270,8 @@ type AlbumSummary struct {
 	CoverThumb string `db:"cover_thumb"`
 }
 
-// Cover is the file to show for the album: its first photo.
+// Cover is the file to show for the album: of the photo chosen as its cover, or
+// else of its first.
 func (a *AlbumSummary) Cover() string {
 	if a.CoverThumb != "" {
 		return a.CoverThumb
@@ -259,8 +292,12 @@ func (s *AlbumService) Summaries(publishedOnly bool) ([]AlbumSummary, error) {
 		(SELECT count(*) FROM album_photo ap JOIN photo p ON p.id = ap.photo_id
 			WHERE ap.album_id = a.id`+visible+`) AS photo_count,
 		coalesce((SELECT p.file FROM album_photo ap JOIN photo p ON p.id = ap.photo_id
+			WHERE ap.album_id = a.id AND p.id = a.cover_id`+visible+`),
+			(SELECT p.file FROM album_photo ap JOIN photo p ON p.id = ap.photo_id
 			WHERE ap.album_id = a.id`+visible+` ORDER BY ap.position, p.id LIMIT 1), '') AS cover_file,
 		coalesce((SELECT p.thumb FROM album_photo ap JOIN photo p ON p.id = ap.photo_id
+			WHERE ap.album_id = a.id AND p.id = a.cover_id`+visible+`),
+			(SELECT p.thumb FROM album_photo ap JOIN photo p ON p.id = ap.photo_id
 			WHERE ap.album_id = a.id`+visible+` ORDER BY ap.position, p.id LIMIT 1), '') AS cover_thumb
 		FROM album a `+where+`ORDER BY a.created_at DESC, a.title`)
 	return out, err

@@ -1371,14 +1371,15 @@ h2 .small { font-size: 14px; }
     padding: 1px 7px; border-radius: 10px;
     background: rgba(0, 0, 0, .55); color: #fff; font-size: .75rem;
   }
-  .photo-tile .del, .photo-tile .photo-open {
+  .photo-tile .del, .photo-tile .photo-open, .photo-tile .photo-cover {
     position: absolute; top: 4px; right: 6px;
     font-size: 22px; line-height: 1; color: #fff;
     text-shadow: 0 0 3px rgba(0, 0, 0, .7);
     visibility: hidden;
     &:hover { color: #fa2a00; }
   }
-  .photo-tile:hover .del, .photo-tile:hover .photo-open { visibility: visible; }
+  .photo-tile:hover .del, .photo-tile:hover .photo-open, .photo-tile:hover .photo-cover { visibility: visible; }
+  .photo-tile .photo-cover { right: auto; left: 6px; font-size: 19px; &:hover, &.current { color: #ffc400; } &.current { visibility: visible; } }
 }
 
 .insta-result { margin: 20px 0; .insta-problems { color: #a60; font-size: .9em; } }

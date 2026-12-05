@@ -1,6 +1,8 @@
 // A photo's page, over the page that links to it: a link with data-photo="ID"
 // opens /gallery/ID as an overlay at #ID, and closing it goes back to the page
-// as it was. /gallery/ID by itself is still the photo's page.
+// as it was. /gallery/ID by itself is still the photo's page. A page with a
+// data-photo-query element has the overlay at ?photo=ID instead, which the
+// server sees, and so can describe the link to that photo.
 (function() {
     var LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
     var overlay = null, panel = null, current = null, opened = 0;
@@ -70,7 +72,7 @@
         }).catch(function() {
             if (current !== id) { return; }
             hide();
-            try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+            try { history.replaceState(null, '', address('')); } catch (e) {}
         });
     }
 
@@ -80,8 +82,30 @@
         document.body.style.overflow = '';
     }
 
+    var inQuery = !!document.querySelector('[data-photo-query]');
+
+    // the photo named by the part after the #, which can also name a view
+    function hashed() {
+        var id = decodeURIComponent(location.hash.slice(1));
+        return id === 'map' || id === 'rows' ? '' : id;
+    }
+
+    // the photo the address has open; #ID is understood everywhere
+    function named() {
+        return (inQuery && new URLSearchParams(location.search).get('photo')) || hashed();
+    }
+
+    // the address of the page with a photo open, or with none
+    function address(id) {
+        if (!inQuery) { return id ? '#' + id : location.pathname + location.search; }
+        var params = new URLSearchParams(location.search);
+        if (id) { params.set('photo', id); } else { params.delete('photo'); }
+        var query = params.toString();
+        return location.pathname + (query ? '?' + query : '') + (hashed() ? '' : location.hash);
+    }
+
     function open(id) {
-        history.pushState({photo: id}, '', '#' + id);
+        history.pushState({photo: id}, '', address(id));
         opened++;
         show(id);
     }
@@ -89,13 +113,13 @@
     // back to the page as it was: the entry that opened the overlay is the one before it
     function close() {
         if (opened > 0) { history.back(); return; }
-        history.replaceState(null, '', location.pathname + location.search);
+        history.replaceState(null, '', address(''));
         hide();
     }
 
     function sync() {
-        var id = decodeURIComponent(location.hash.slice(1));
-        if (id && id !== 'map' && id !== 'rows') { if (id !== current) { show(id); } }
+        var id = named();
+        if (id) { if (id !== current) { show(id); } }
         else { hide(); }
     }
 
@@ -108,7 +132,7 @@
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' && current) { close(); }
     });
-    window.addEventListener('popstate', function() { if (opened > 0 && !location.hash) { opened--; } sync(); });
+    window.addEventListener('popstate', function() { if (opened > 0 && !named()) { opened--; } sync(); });
     window.addEventListener('hashchange', sync);
 
     locator(document);

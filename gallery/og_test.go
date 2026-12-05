@@ -25,3 +25,12 @@ func TestCollectionSummary(t *testing.T) {
 	assert.Equal(t, "https://example.com/i/photos/a.jpg", absoluteURL(req, "/i/photos/a.jpg"))
 	assert.Equal(t, "https://cdn.example.net/a.jpg", absoluteURL(req, "https://cdn.example.net/a.jpg"))
 }
+
+func TestPreviewOf(t *testing.T) {
+	album := &Album{CoverID: "b"}
+	photos := []Photo{{ID: "a"}, {ID: "b"}, {ID: "c"}}
+	assert.Equal(t, "c", previewOf(album, photos, "c").ID)
+	assert.Equal(t, "b", previewOf(album, photos, "").ID)
+	assert.Equal(t, "b", previewOf(album, photos, "elsewhere").ID)
+	assert.Nil(t, previewOf(album, nil, "a"))
+}

@@ -45,6 +45,17 @@ func collectionSummary(a *Album, count int) string {
 	return strings.Join(parts, " - ")
 }
 
+// previewOf is the photo that stands for a link to a collection: the one the
+// link opens, if it is among those shown, and otherwise the cover.
+func previewOf(a *Album, photos []Photo, id string) *Photo {
+	for i := range photos {
+		if photos[i].ID == id {
+			return &photos[i]
+		}
+	}
+	return a.CoverOf(photos)
+}
+
 // absoluteURL is ref as someone elsewhere would have to ask for it: on the host
 // this request was made to, by the scheme the proxy in front says it came by.
 func absoluteURL(req *http.Request, ref string) string {

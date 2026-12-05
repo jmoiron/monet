@@ -43,8 +43,8 @@ func (a *App) collection(w http.ResponseWriter, req *http.Request) {
 	}
 	reg := mtr.RegistryFromContext(req.Context())
 	var image string
-	if cover := album.CoverOf(photos); cover != nil {
-		image = absoluteURL(req, photoURLFunc(a.fss)(cover.DisplayFile()))
+	if p := previewOf(album, photos, req.URL.Query().Get("photo")); p != nil {
+		image = absoluteURL(req, photoURLFunc(a.fss)(p.DisplayFile()))
 	}
 	err = reg.RenderWithBase(w, "base", "gallery/collection.html", mtr.Ctx{
 		"title":               album.Title,

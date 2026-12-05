@@ -84,7 +84,8 @@ h1 { text-align: center; font-size: 48px;
   &.wide.fluid {
     width: calc(100% - 200px); // never less than 100px from either side
     max-width: 1300px;
-    .collection-description { max-width: @site-width + 180; }
+    // the box is centred under the photos, and is no wider than its text
+    .collection-description { width: fit-content; max-width: @site-width; margin: 0 auto; }
   }
 }
 

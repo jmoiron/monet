@@ -80,6 +80,12 @@ h1 { text-align: center; font-size: 48px;
   &.wide {
     width: @site-width + 180;
   }
+  // as wide as the window, up to a point; prose keeps to a readable width
+  &.wide.fluid {
+    width: calc(100% - 200px); // never less than 100px from either side
+    max-width: 1300px;
+    .collection-description { max-width: @site-width + 180; }
+  }
 }
 
 .footer { padding-bottom: 1em;}
@@ -1563,6 +1569,13 @@ h3 .gallery-actions { font-size: .75em; font-weight: normal; }
     &:hover, &:focus-visible { color: @bluehover; }
     &[aria-pressed="true"] { color: inherit; cursor: default; }
   }
+}
+
+// the grid in the photos' own shapes, in lines that fill the width: each tile's
+// size is worked out by photo-views.js
+.photo-grid.rows {
+  display: flex; flex-wrap: wrap;
+  .photo-tile { aspect-ratio: auto; }
 }
 
 .collection-grid {

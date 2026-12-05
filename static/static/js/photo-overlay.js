@@ -95,7 +95,7 @@
 
     function sync() {
         var id = decodeURIComponent(location.hash.slice(1));
-        if (id && id !== 'map') { if (id !== current) { show(id); } }
+        if (id && id !== 'map' && id !== 'rows') { if (id !== current) { show(id); } }
         else { hide(); }
     }
 

@@ -1,26 +1,91 @@
-// The grid and map views of a page of photos: the #view-table and #view-map
-// links switch between #table-view and #map-view (#map in the url is the map),
-// and #photo-map takes its photos from the url in its data-spots.
+// The views of a page of photos: the #view-table and #view-map links switch
+// between #table-view and #map-view, and #photo-map takes its photos from the
+// url in its data-spots. A page with a #view-rows link also shows #photo-grid
+// as rows of photos in their own shapes. #map and #rows in the url are those.
 (function() {
     var tableView = document.getElementById('table-view');
     var searchForm = document.getElementById('photo-search');
     var mapView = document.getElementById('map-view');
     var tableBtn = document.getElementById('view-table');
     var mapBtn = document.getElementById('view-map');
+    var rowsBtn = document.getElementById('view-rows');
+    var grid = document.getElementById('photo-grid');
     var map = null;
+
+    // Lines of photos in their own shapes, each filling the width. A line's
+    // height follows from what is on it; the breaks are those that keep the
+    // heights nearest to that of three 3:2 landscapes, with no line of fewer
+    // than three photos (two where the page is narrow).
+    var justified = 0; // the width last laid out
+    function justify() {
+        var tiles = Array.prototype.slice.call(grid.children);
+        if (!grid.classList.contains('rows')) {
+            tiles.forEach(function(t) { t.style.width = t.style.height = ''; });
+            return;
+        }
+        var width = grid.getBoundingClientRect().width;
+        if (!width || width === justified) { return; }
+        justified = width;
+
+        var gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+        var least = width < 600 ? 2 : 3;
+        var target = width / (least * 1.5);
+        var ratios = tiles.map(function(t) {
+            var img = t.querySelector('img');
+            return img.getAttribute('width') / img.getAttribute('height') || 1;
+        });
+        function height(from, to) {
+            var sum = ratios.slice(from, to).reduce(function(a, b) { return a + b; }, 0);
+            return (width - gap * (to - from - 1)) / sum;
+        }
+
+        // best[i] is the cheapest way to lay out the first i photos
+        var n = tiles.length, best = [{cost: 0}];
+        for (var to = least; to <= n; to++) {
+            for (var from = to - least; from >= 0; from--) {
+                if (!best[from]) { continue; }
+                var h = height(from, to);
+                var cost = best[from].cost + Math.pow(Math.log(h / target), 2);
+                if (!best[to] || cost < best[to].cost) { best[to] = {cost: cost, from: from}; }
+                if (h < target / 2) { break; }
+            }
+        }
+        var lines = [];
+        for (var end = n; end > 0 && best[end]; end = best[end].from) { lines.push([best[end].from, end]); }
+        // too few photos for even one line: they aren't blown up to fill it
+        if (!lines.length) { lines.push([0, n]); }
+
+        lines.forEach(function(line) {
+            var h = height(line[0], line[1]);
+            if (line[1] - line[0] < least) { h = Math.min(h, target); }
+            for (var i = line[0]; i < line[1]; i++) {
+                // a hair under, so that rounding never wraps the last of a line
+                tiles[i].style.width = (Math.floor(ratios[i] * h * 100) / 100 - 0.01) + 'px';
+                tiles[i].style.height = h + 'px';
+            }
+        });
+    }
+    if (grid && window.ResizeObserver) { new ResizeObserver(justify).observe(grid); }
 
     function show(which) {
         var isMap = which === 'map';
         tableView.hidden = isMap;
         if (searchForm) { searchForm.hidden = isMap; }
         mapView.hidden = !isMap;
-        tableBtn.setAttribute('aria-pressed', String(!isMap));
+        if (grid) {
+            grid.classList.toggle('rows', which === 'rows');
+            justified = 0;
+            justify();
+        }
+        tableBtn.setAttribute('aria-pressed', String(which === 'table'));
         mapBtn.setAttribute('aria-pressed', String(isMap));
+        if (rowsBtn) { rowsBtn.setAttribute('aria-pressed', String(which === 'rows')); }
         if (isMap) { loadMap(); }
-        try { history.replaceState(null, '', isMap ? '#map' : location.pathname + location.search); } catch (e) {}
+        try { history.replaceState(null, '', which === 'table' ? location.pathname + location.search : '#' + which); } catch (e) {}
     }
     tableBtn.addEventListener('click', function(e) { e.preventDefault(); show('table'); });
     mapBtn.addEventListener('click', function(e) { e.preventDefault(); show('map'); });
+    if (rowsBtn) { rowsBtn.addEventListener('click', function(e) { e.preventDefault(); show('rows'); }); }
 
     function loadScript(src) {
         return new Promise(function(resolve, reject) {
@@ -103,4 +168,5 @@
     }
 
     if (location.hash === '#map') { show('map'); }
+    if (location.hash === '#rows' && rowsBtn) { show('rows'); }
 })();

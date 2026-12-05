@@ -53,7 +53,7 @@ func (a *App) collection(w http.ResponseWriter, req *http.Request) {
 		"ogImage":             image,
 		"collection":          album,
 		"photos":              photos,
-		"extraContainerClass": "wide",
+		"extraContainerClass": "wide fluid",
 	})
 	if err != nil {
 		slog.Error("rendering collection", "err", err)

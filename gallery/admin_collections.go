@@ -27,6 +27,9 @@ func (a *Admin) bindCollections(r chi.Router) {
 	r.Post("/gallery/collections/{id:[^/]+}", a.saveCollection)
 	r.Post("/gallery/collections/{id:[^/]+}/add", a.addToCollection)
 	r.Post("/gallery/collections/{id:[^/]+}/remove", a.removeFromCollection)
+	r.Post("/gallery/collections/{id:[^/]+}/arrange", a.arrangeCollection)
+	r.Post("/gallery/collections/{id:[^/]+}/sort", a.sortCollection)
+	r.Post("/gallery/collections/{id:[^/]+}/reverse", a.reverseCollection)
 }
 
 func (a *Admin) collections(w http.ResponseWriter, r *http.Request) {
@@ -121,19 +124,8 @@ func (a *Admin) showCollection(w http.ResponseWriter, r *http.Request, id, messa
 	filter.Collection = "" // the other photos are by definition not in this one
 	base := "/admin/gallery/collections/" + album.ID
 
-	// the photos in the collection
-	inWhere, inArgs := Filter{Collection: album.ID}.Where()
-	inCount, err := svc.Count(inWhere, inArgs...)
-	if err != nil {
-		app.Http500("counting photos", w, err)
-		return
-	}
-	inPager := mtr.NewPaginator(adminPageSize, inCount).WithLinkFn(func(p int) string {
-		return pageLink(base, q, "page", p) + "#members"
-	})
-	inPage := inPager.Page(queryInt(q, "page", 1))
-	photos, err := svc.Select(inWhere+`ORDER BY (SELECT position FROM album_photo WHERE album_id = ? AND photo_id = photo.id), `+sortTime+` DESC, id LIMIT ? OFFSET ?`,
-		append(inArgs, album.ID, adminPageSize, inPage.StartOffset)...)
+	// the photos in the collection, all of them, so that any can be moved anywhere
+	photos, err := albums.Photos(album.ID, false)
 	if err != nil {
 		app.Http500("loading photos", w, err)
 		return
@@ -187,8 +179,7 @@ func (a *Admin) showCollection(w http.ResponseWriter, r *http.Request, id, messa
 	ctx["title"] = album.Title
 	ctx["collection"] = album
 	ctx["photos"] = photos
-	ctx["count"] = inCount
-	ctx["pagination"] = inPager.Render(reg, inPage)
+	ctx["count"] = len(photos)
 	ctx["others"] = others
 	ctx["otherPagination"] = outPager.Render(reg, outPage)
 	ctx["message"] = message
@@ -297,6 +288,40 @@ func (a *Admin) changeCollection(w http.ResponseWriter, r *http.Request, did str
 	n := len(ids)
 	msg := did + " " + strconv.Itoa(n) + " photo" + plural(n)
 	writeJSON(w, http.StatusOK, jsonMap{"success": true, "message": msg + " · " + album.Title})
+}
+
+// arrangeCollection takes the ids of the photos in the order they are to be in.
+func (a *Admin) arrangeCollection(w http.ResponseWriter, r *http.Request) {
+	a.changeCollection(w, r, "Arranged", func(s *AlbumService, album string, ids []string) error {
+		return s.Arrange(album, ids)
+	})
+}
+
+// sortCollection puts the photos in the order they were taken.
+func (a *Admin) sortCollection(w http.ResponseWriter, r *http.Request) {
+	a.reorderCollection(w, r, "Sorted", (*AlbumService).SortByTime)
+}
+
+// reverseCollection turns the order of the photos around.
+func (a *Admin) reverseCollection(w http.ResponseWriter, r *http.Request) {
+	a.reorderCollection(w, r, "Reversed", (*AlbumService).Reverse)
+}
+
+// reorderCollection reorders the whole of a collection, and answers in json.
+func (a *Admin) reorderCollection(w http.ResponseWriter, r *http.Request, did string,
+	reorder func(*AlbumService, string) error) {
+	albums := NewAlbumService(a.db)
+	album, err := albums.Get(chi.URLParam(r, "id"))
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, jsonMap{"success": false, "error": "no such collection"})
+		return
+	}
+	if err := reorder(albums, album.ID); err != nil {
+		slog.Error("reordering collection", "err", err)
+		writeJSON(w, http.StatusInternalServerError, jsonMap{"success": false, "error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, jsonMap{"success": true, "message": did + " " + album.Title})
 }
 
 // the most photos a search of a collection's other photos looks at

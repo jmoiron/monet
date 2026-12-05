@@ -1357,6 +1357,8 @@ h2 .small { font-size: 14px; }
 
   // in the admin: the way a photo is hidden, where it came from, and delete
   .photo-tile.unpublished img { opacity: .4; }
+  &.sortable .photo-tile { cursor: grab; }
+  .sortable-ghost { opacity: .35; }
   // and an icon to say so: the fade alone could be taken for a dull photo
   // (always in the tile, shown by the class, so that the modal can change it)
   .photo-hidden {
@@ -1451,8 +1453,8 @@ h2 .small { font-size: 14px; }
   label { color: #999; font-size: .9em; }
   .photo-filter-count { color: #999; font-size: .9em; }
 }
-.gallery-nav .gallery-actions { float: right; a { margin: 0 0 0 16px; } }
-h3 .gallery-actions { float: right; font-size: .75em; font-weight: normal; }
+.gallery-nav .gallery-actions, h3 .gallery-actions { float: right; a { margin: 0 0 0 16px; } }
+h3 .gallery-actions { font-size: .75em; font-weight: normal; }
 
 // a year and a span of days: the span drops down from a calendar button
 .date-filter {

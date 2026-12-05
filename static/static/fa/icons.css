@@ -95,6 +95,9 @@
 .fa-arrow-down-wide-short {
   --fa: "\f160";
 }
+.fa-arrow-right-arrow-left {
+  --fa: "\f0ec";
+}
 .fa-arrow-up-wide-short {
   --fa: "\f161";
 }
@@ -124,6 +127,9 @@
 }
 .fa-circle-xmark {
   --fa: "\f057";
+}
+.fa-clock {
+  --fa: "\f017";
 }
 .fa-cloud-arrow-up {
   --fa: "\f0ee";

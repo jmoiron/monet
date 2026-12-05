@@ -21,10 +21,10 @@
 
 <div id="photo-upload-area"></div>
 <h3 id="members">In this collection
-    <span class="gallery-actions"><a href="#" id="photo-upload-button"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</a></span>
+    <span class="gallery-actions"><a href="#" id="sort-time"><i class="fa-solid fa-clock"></i> Sort by time</a> <a href="#" id="reverse-order"><i class="fa-solid fa-arrow-right-arrow-left"></i> Reverse</a> <a href="#" id="photo-upload-button"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</a></span>
 </h3>
 <p class="photo-count">{{.count}} photo{{if ne .count 1}}s{{end}}</p>
-<div class="photo-grid admin-photo-grid">
+<div class="photo-grid admin-photo-grid sortable" id="members-grid">
 {{range $photo := .photos}}
     <div class="photo-tile{{if eq $photo.Published 0}} unpublished{{end}}" data-id="{{$photo.ID}}">
         <span class="photo-hidden" title="Not published"><i class="fa-solid fa-eye-slash"></i></span>
@@ -35,7 +35,6 @@
     </div>
 {{end}}
 </div>
-{{.pagination}}
 
 <h3 id="others">Add photos</h3>
 {{.filterBar}}
@@ -58,6 +57,7 @@
     <button type="button" id="selection-add" class="save-button">Add to {{.collection.Title}}</button>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js"></script>
 <script src="/static/upload.js"></script>
 <script src="/static/photo-modal.js"></script>
 <script>
@@ -96,6 +96,42 @@ $(() => {
             })
             .catch(err => $.flash('Could not ' + action + ': ' + err.message, 'error'));
     };
+
+    // the photos are dragged into order, which is kept as soon as one is dropped
+    const grid = document.getElementById('members-grid');
+    let saving = Promise.resolve(); // one at a time, so that the last drop wins
+    if (window.Sortable) {
+        Sortable.create(grid, {
+            animation: 150,
+            filter: '.del',
+            preventOnFilter: false,
+            // a finger that is scrolling the page isn't taking a photo with it
+            delay: 200,
+            delayOnTouchOnly: true,
+            onEnd: (e) => {
+                if (e.oldIndex === e.newIndex) { return; }
+                const body = new FormData();
+                $(grid).children('.photo-tile').each(function() { body.append('ids', this.dataset.id); });
+                saving = saving.then(() => fetch('/admin/gallery/collections/{{.collection.ID}}/arrange', {method: 'POST', body}))
+                    .then(r => r.json())
+                    .then(res => { if (!res.success) { throw new Error(res.error || 'failed'); } })
+                    .catch(err => $.flash('Could not arrange: ' + err.message, 'error'));
+            }
+        });
+    }
+    const reorder = (selector, action) => $(selector).on('click', (e) => {
+        e.preventDefault();
+        // after any drop that is still being saved
+        saving = saving.then(() => fetch('/admin/gallery/collections/{{.collection.ID}}/' + action, {method: 'POST'}))
+            .then(r => r.json())
+            .then(res => {
+                if (!res.success) { throw new Error(res.error || 'failed'); }
+                window.location.reload();
+            })
+            .catch(err => $.flash('Could not ' + action + ': ' + err.message, 'error'));
+    });
+    reorder('#sort-time', 'sort');
+    reorder('#reverse-order', 'reverse');
 
     $('.change-photo').on('click', function(e) {
         e.preventDefault();

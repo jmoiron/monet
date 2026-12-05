@@ -121,6 +121,69 @@ func (s *AlbumService) Add(albumID string, photoIDs ...string) error {
 	})
 }
 
+// Arrange puts the photos of an album in the order of ids. Ids that aren't in
+// the album are passed over, and photos of the album that aren't named (added
+// since the order was made) follow, in the order they had.
+func (s *AlbumService) Arrange(albumID string, ids []string) error {
+	return db.With(s.db, func(tx *sqlx.Tx) error {
+		var have []string
+		if err := tx.Select(&have, `SELECT photo_id FROM album_photo WHERE album_id=? ORDER BY position`, albumID); err != nil {
+			return err
+		}
+		rest := map[string]bool{}
+		for _, id := range have {
+			rest[id] = true
+		}
+		var order []string
+		for _, id := range ids {
+			if rest[id] {
+				order = append(order, id)
+				delete(rest, id)
+			}
+		}
+		for _, id := range have {
+			if rest[id] {
+				order = append(order, id)
+			}
+		}
+		return position(tx, albumID, order)
+	})
+}
+
+// SortByTime puts the photos of an album in the order they were taken, the
+// oldest first. Photos added later still go at the end.
+func (s *AlbumService) SortByTime(albumID string) error {
+	return db.With(s.db, func(tx *sqlx.Tx) error {
+		var order []string
+		if err := tx.Select(&order, `SELECT id FROM photo WHERE id IN (SELECT photo_id FROM album_photo WHERE album_id=?)
+			ORDER BY `+sortTime+`, id`, albumID); err != nil {
+			return err
+		}
+		return position(tx, albumID, order)
+	})
+}
+
+// Reverse turns the order of an album's photos around.
+func (s *AlbumService) Reverse(albumID string) error {
+	return db.With(s.db, func(tx *sqlx.Tx) error {
+		var order []string
+		if err := tx.Select(&order, `SELECT photo_id FROM album_photo WHERE album_id=? ORDER BY position DESC`, albumID); err != nil {
+			return err
+		}
+		return position(tx, albumID, order)
+	})
+}
+
+// position numbers the photos of an album in the order given.
+func position(tx *sqlx.Tx, albumID string, order []string) error {
+	for i, id := range order {
+		if _, err := tx.Exec(`UPDATE album_photo SET position=? WHERE album_id=? AND photo_id=?`, i+1, albumID, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Remove takes photos out of an album.
 func (s *AlbumService) Remove(albumID string, photoIDs ...string) error {
 	return db.With(s.db, func(tx *sqlx.Tx) error {

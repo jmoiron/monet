@@ -48,3 +48,5 @@ fa-solid fa-eye-slash
 fa-solid fa-up-right-from-square
 fa-solid fa-magnifying-glass
 fa-solid fa-tags
+fa-solid fa-clock
+fa-solid fa-arrow-right-arrow-left

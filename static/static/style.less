@@ -1612,13 +1612,32 @@ h3 .gallery-actions { float: right; font-size: .75em; font-weight: normal; }
   .photo-large { margin-top: 18px; }
 }
 // a photo's page over the page that links to it
+@overlay-margin: 16px;
 .photo-overlay {
-  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; overflow-y: auto; scrollbar-gutter: stable both-edges; // a gutter either side, so the panel stays centered whether or not it scrolls
-  background: rgba(0, 0, 0, .75); padding: 4vh 16px;
-  .photo-overlay-panel { position: relative; box-sizing: border-box; max-width: @site-width + 180; margin: 0 auto; padding: 20px; background: #fff; border-radius: 5px; min-height: 120px; }
-  .photo-overlay-close { position: absolute; top: 4px; right: 10px; padding: 0; border: 0; background: none; color: #777; font-size: 2em; line-height: 1; cursor: pointer; &:hover { color: #000; } }
-  .photo-large { display: block; max-width: 100%; max-height: 70vh; margin-left: auto; margin-right: auto; }
-  .photo-detail h2 { padding-right: 30px; }
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200;
+  background: rgba(0, 0, 0, .75); padding: @overlay-margin;
+  // the whole window but for a margin; what doesn't fit scrolls inside it
+  .photo-overlay-panel { position: relative; height: 100%; background: #fff; border-radius: 5px; }
+  .photo-overlay-body {
+    box-sizing: border-box; height: 100%; padding: 20px 5px; container-type: size;
+    overflow-y: auto; scrollbar-gutter: stable both-edges; // a gutter either side, so the photo stays centered whether or not it scrolls
+  }
+  .photo-overlay-close { position: absolute; top: 4px; right: 20px; z-index: 2; padding: 0; border: 0; background: none; color: #777; font-size: 2em; line-height: 1; cursor: pointer; &:hover { color: #000; } }
+  // it all fits in the window if it can: the photo is shrunk to what the title,
+  // the caption and the details leave, and is never enlarged
+  .photo-detail { display: flex; flex-direction: column; max-height: 100cqh; }
+  .photo-detail > * { flex: none; width: 100%; max-width: @site-width + 140; margin-left: auto; margin-right: auto; }
+  .photo-detail h2 { margin-top: 0; margin-bottom: 12px; padding: 0 40px; box-sizing: border-box; text-align: center; }
+  .photo-detail > .photo-frame {
+    flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; width: auto; max-width: none; line-height: 0;
+    // but not shrunk to less than this (or than it is): a long caption scrolls
+    min-height: ~"min(45cqh, calc(var(--h, 0) * 1px), calc(100cqw * var(--h, 0) / var(--w, 1)))";
+    &:first-child { margin-top: 20px; } // below the close button
+  }
+  .photo-large { min-height: 0; margin: 0; max-width: 100cqw; object-fit: contain; }
+  .photo-info { margin-top: 12px; }
+  .photo-info .photo-locator { height: 180px; }
+  .photo-info .photo-data, .photo-info .photo-locator { margin-top: 0; margin-bottom: 0; }
 }
 // the map of where a photo was taken, or the names of the place: one at a time
 .photo-geo {

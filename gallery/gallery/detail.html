@@ -1,7 +1,7 @@
 <div class="photo-detail">
     {{if .photo.Title}}<h2><a href="/gallery/{{.photo.ID}}">{{.photo.Title}}</a></h2>{{end}}
 
-    <a href="{{photoURL .photo.File}}"><img class="photo-large" src="{{photoURL .photo.DisplayFile}}" alt="{{or .photo.Title "Photo"}}"></a>
+    <a class="photo-frame" href="{{photoURL .photo.File}}"{{if .photo.Width}} style="--w: {{.photo.Width}}; --h: {{.photo.Height}}"{{end}}><img class="photo-large" src="{{photoURL .photo.DisplayFile}}" alt="{{or .photo.Title "Photo"}}"></a>
 
     {{if .photo.Caption}}{{if .photo.Markdown}}<div>{{.photo.CaptionHTML}}</div>{{else}}<p class="photo-caption">{{.photo.Caption}}</p>{{end}}{{end}}
 

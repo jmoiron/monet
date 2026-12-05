@@ -58,7 +58,7 @@
         current = id;
         overlay.hidden = false;
         document.body.style.overflow = 'hidden';
-        overlay.scrollTop = 0;
+        panel.scrollTop = 0;
         panel.textContent = '';
         fetch('/gallery/' + encodeURIComponent(id) + '?partial=1').then(function(r) {
             if (!r.ok) { throw new Error(r.status); }

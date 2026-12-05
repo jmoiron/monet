@@ -190,6 +190,15 @@ var galleryMigrations = monarch.Set{
 			Down: `ALTER TABLE photo_place DROP COLUMN region_local;
 				ALTER TABLE photo_place DROP COLUMN country_local;`,
 		},
+		{
+			// the token that lets a classifier elsewhere in; only its hash is kept
+			Up: `CREATE TABLE api_token (
+				hash text PRIMARY KEY,
+				created_at integer NOT NULL DEFAULT (strftime('%s', 'now')),
+				used_at integer NOT NULL DEFAULT 0
+			);`,
+			Down: `DROP TABLE api_token;`,
+		},
 	},
 }
 

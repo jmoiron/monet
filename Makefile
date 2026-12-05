@@ -2,12 +2,16 @@
 export CGO_CFLAGS := -g -O2 -Wno-return-local-addr 
 # -Wno-stringop-overflow
 
-.PHONY: all build test reload fmt run
+.PHONY: all build classify test reload fmt run
 
 all:
 	$(MAKE) --no-print-directory -C static/static
 	$(MAKE) --no-print-directory -C static/static/fa
 	$(MAKE) --no-print-directory build
+
+# the classify tool, installed where go keeps binaries (see pkg/classify)
+classify:
+	go install ./pkg/classify/cmd/classify
 
 build:
 	go build --tags=fts5,ORT

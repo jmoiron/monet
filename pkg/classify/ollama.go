@@ -48,6 +48,25 @@ func (o *OllamaVLM) host() string {
 	return strings.TrimRight(o.Host, "/")
 }
 
+// Unload has ollama let go of the model, and so of the memory it holds.
+func (o *OllamaVLM) Unload(ctx context.Context) error {
+	body, _ := json.Marshal(map[string]any{"model": o.Model, "keep_alive": 0})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, o.host()+"/api/generate", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{Timeout: time.Minute}).Do(req)
+	if err != nil {
+		return fmt.Errorf("ollama: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("ollama: unloading %s: %s", o.Model, resp.Status)
+	}
+	return nil
+}
+
 var ollamaSchema = map[string]any{
 	"type": "object",
 	"properties": map[string]any{

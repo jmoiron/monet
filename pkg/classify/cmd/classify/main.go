@@ -16,6 +16,16 @@
 //
 // which the gallery's admin imports (Gallery, Classify).
 //
+// For a directory of images, with the models that are known to be good (siglip2,
+// gemma4, qwen3vl), into <dirname>.json in it:
+//
+//	classify --all ~/photos
+//
+// Or, in one step, classify what a running gallery lacks and send it back, with
+// the token that its admin makes (Gallery, Classify):
+//
+//	CLASSIFY_TOKEN=... classify sync -url https://example.com/gallery
+//
 // Results are kept, one file per backend, in -out (default ./classify-results).
 package main
 
@@ -51,6 +61,10 @@ func main() {
 	defer stop()
 	var err error
 	switch os.Args[1] {
+	case "all", "-all", "--all":
+		err = cmdAll(ctx, os.Args[2:])
+	case "sync":
+		err = cmdSync(ctx, os.Args[2:])
 	case "run":
 		err = cmdRun(ctx, os.Args[2:])
 	case "search":
@@ -74,6 +88,8 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, `usage: classify pull|run|export|search|compare|stats [flags]
+       classify --all [-b SPEC...] DIR   (the usual models over DIR, into DIR/<dirname>.json)
+       CLASSIFY_TOKEN=... classify sync -url GALLERY_URL [-b SPEC...]   (classify a running gallery's new photos)
   -b SPEC    a backend: ollama:MODEL[@HOST] or worker:COMMAND (prefix with name= to name its results)
   -out DIR   where results are kept (default ./classify-results)
 pull:      -url GALLERY_URL -dir DIR -limit N   (the published photos, into DIR)
@@ -110,21 +126,21 @@ func cmdRun(ctx context.Context, args []string) error {
 			return err
 		}
 		fmt.Printf("== %s: %d photos\n", s.Name(), len(files))
-		err = classify.Run(ctx, c, files, results(*out, s), classify.RunOptions{
-			Progress: func(done, total int, r classify.Record) {
-				note := produced(r)
-				if r.Error != "" {
-					note = "ERROR " + r.Error
-				}
-				fmt.Printf("%4d/%d %6dms  %s  %s\n", done, total, r.Millis, filepath.Base(r.Path), note)
-			},
-		})
+		err = classify.Run(ctx, c, files, results(*out, s), classify.RunOptions{Progress: progress})
 		c.Close()
 		if err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func progress(done, total int, r classify.Record) {
+	note := produced(r)
+	if r.Error != "" {
+		note = "ERROR " + r.Error
+	}
+	fmt.Printf("%4d/%d %6dms  %s  %s\n", done, total, r.Millis, filepath.Base(r.Path), note)
 }
 
 // produced says what a backend gave back for a photo: its labels, caption and
@@ -410,13 +426,18 @@ func cmdExport(args []string) error {
 	if err != nil {
 		return fmt.Errorf("%s was not made by pull: %w", *dir, err)
 	}
+	return export(pulled, *dir, *out, *file, bs)
+}
+
+// export writes what the backends saw in the photos of dir to file.
+func export(pulled []classify.Pulled, dir, out, file string, bs specs) error {
 	ex := classify.Export{Version: classify.ExportVersion, Created: time.Now().UTC()}
 	for _, s := range bs {
-		recs, err := classify.ReadRecords(results(*out, s))
+		recs, err := classify.ReadRecords(results(out, s))
 		if err != nil {
 			return err
 		}
-		items := classify.Items(pulled, *dir, s.Name(), recs)
+		items := classify.Items(pulled, dir, s.Name(), recs)
 		fmt.Printf("%s: %d of %d photos\n", s.Name(), len(items), len(pulled))
 		ex.Items = append(ex.Items, items...)
 	}
@@ -424,9 +445,9 @@ func cmdExport(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(*file, b, 0o644); err != nil {
+	if err := os.WriteFile(file, b, 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("%s: %d items, %.1f MB\n", *file, len(ex.Items), float64(len(b))/1e6)
+	fmt.Printf("%s: %d items, %.1f MB\n", file, len(ex.Items), float64(len(b))/1e6)
 	return nil
 }

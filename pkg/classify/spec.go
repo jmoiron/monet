@@ -35,25 +35,41 @@ func (s Spec) Name() string {
 	return n
 }
 
+// parse splits a spec into its kind and the rest, without the name.
+func (s Spec) parse() (kind, rest string) {
+	spec := string(s)
+	if name, r, ok := strings.Cut(spec, "="); ok && !strings.ContainsAny(name, ": ") {
+		spec = r
+	}
+	kind, rest, _ = strings.Cut(spec, ":")
+	return kind, rest
+}
+
+// Ollama is the ollama backend of a spec, if that is what it is of.
+func (s Spec) Ollama() (*OllamaVLM, bool) {
+	kind, rest := s.parse()
+	model, host, _ := strings.Cut(rest, "@")
+	if kind != "ollama" || model == "" {
+		return nil, false
+	}
+	o := &OllamaVLM{Model: model}
+	if host != "" {
+		if !strings.Contains(host, "://") {
+			host = "http://" + host
+		}
+		o.Host = host
+	}
+	return o, true
+}
+
 // Open makes the backend the spec describes.
 func (s Spec) Open() (Classifier, error) {
-	spec := string(s)
-	if name, rest, ok := strings.Cut(spec, "="); ok && !strings.ContainsAny(name, ": ") {
-		spec = rest
-	}
-	kind, rest, _ := strings.Cut(spec, ":")
+	kind, rest := s.parse()
 	switch kind {
 	case "ollama":
-		model, host, _ := strings.Cut(rest, "@")
-		if model == "" {
+		o, ok := s.Ollama()
+		if !ok {
 			return nil, fmt.Errorf("%q: no model", s)
-		}
-		o := &OllamaVLM{Model: model}
-		if host != "" {
-			if !strings.Contains(host, "://") {
-				host = "http://" + host
-			}
-			o.Host = host
 		}
 		return o, nil
 	case "onnx":

@@ -23,6 +23,7 @@ import (
 	"image/jpeg"
 	"os"
 
+	"github.com/jmoiron/monet/pkg/orient"
 	xdraw "golang.org/x/image/draw"
 
 	_ "image/gif"
@@ -61,19 +62,17 @@ type TextEmbedder interface {
 
 // Prepare reads an image file and returns it as a JPEG whose long edge is at
 // most maxEdge (0 for as it is). Models want smaller pictures than cameras
-// make, and the time they take depends on it. Orientation is not applied: run
-// over the gallery's own thumbnails or web sized copies, which already are.
+// make, and the time they take depends on it. The EXIF orientation is applied.
 func Prepare(path string, maxEdge int) ([]byte, error) {
-	f, err := os.Open(path)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
-	img, _, err := image.Decode(f)
+	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	img = shrink(img, maxEdge)
+	img = orient.Apply(shrink(img, maxEdge), orient.Of(data))
 	var buf bytes.Buffer
 	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 88}); err != nil {
 		return nil, err

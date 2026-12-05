@@ -530,6 +530,17 @@ go build -o classify ./pkg/classify/cmd/classify
 ./classify run -dir pulled -out results -b qwen3vl=ollama:qwen3-vl:4b-instruct    # one ollama model at a time; ollama stop MODEL after
 ./classify export -dir pulled -out results -b <the same -b specs> -o classifications.json
 # then drop the file on Gallery, Classify in the admin
+
+# the three usual models (siglip2, gemma4:e4b, qwen3-vl:4b-instruct) over a
+# directory, into DIR/<dirname>.json; results are kept in DIR/.classify-results.
+# Without a pull manifest the items' ids are file paths, which the admin import
+# doesn't match to photos.
+go install ./pkg/classify/cmd/classify
+classify --all DIR
+
+# a running gallery: classify what it lacks and send it back, with the token
+# from the admin (Gallery, Classify). Unpublished photos are included.
+CLASSIFY_TOKEN=... classify sync -url https://example.com/gallery
 ```
 
 ## Open items

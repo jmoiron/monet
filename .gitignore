@@ -12,6 +12,8 @@ pkg/classify/.venv/
 __pycache__/
 pkg/classify/sample/
 classify-results/
+.classify-results/
+pkg/classify/cmd/classify/classify
 
 # geo: the GeoNames files its tool reads (make -C pkg/geo data)
 pkg/geo/data/

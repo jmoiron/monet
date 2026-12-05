@@ -259,6 +259,7 @@ func (a *App) Bind(r chi.Router) {
 		r.Use(middleware.StripSlashes)
 		r.Get("/page/{page:[0-9]+}", a.list)
 		r.Get("/photos.json", a.manifest)
+		a.bindAPI(r)
 		r.Get("/map.json", a.mapSpots)
 		r.Get("/collections", a.collections)
 		r.Get("/collections/{slug:[^/]+}", a.collection)

@@ -6,12 +6,14 @@ import (
 	"github.com/go-chi/chi/v5"
 	"html"
 	"html/template"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"github.com/jmoiron/monet/app"
+	"github.com/jmoiron/monet/db"
 	"github.com/jmoiron/monet/mtr"
 	"github.com/jmoiron/monet/pkg/classify"
 )
@@ -26,6 +28,8 @@ func (a *Admin) bindClassify(r chi.Router) {
 	r.Post("/gallery/places/rescan/", a.placesRescan)
 	r.Post("/gallery/places/refresh/", a.placesRefresh)
 	r.Get("/gallery/search/", a.searchPage)
+	r.Post("/gallery/token/new/", a.newToken)
+	r.Post("/gallery/token/revoke/", a.revokeToken)
 }
 
 // classifyPage is where what a classifier saw is imported, and which models
@@ -46,8 +50,15 @@ func (a *Admin) classifyPage(w http.ResponseWriter, r *http.Request) {
 		app.Http500("counting photos", w, err)
 		return
 	}
+	token, err := NewTokenService(a.db).Current()
+	if err != nil {
+		app.Http500("loading the token", w, err)
+		return
+	}
 	reg := mtr.RegistryFromContext(r.Context())
 	err = reg.RenderWithBase(w, "admin-base", "gallery/admin/classify.html", mtr.Ctx{
+		"token":    token,
+		"places":   a.places.Status(),
 		"title":    "Classifications",
 		"models":   models,
 		"total":    total,
@@ -106,8 +117,14 @@ func (a *Admin) importClassifications(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
+	storeExport(w, a.db, f)
+}
+
+// storeExport reads an export and stores it, answering with a message and a
+// ClassifyReport.
+func storeExport(w http.ResponseWriter, d db.DB, r io.Reader) {
 	var ex classify.Export
-	if err := json.NewDecoder(f).Decode(&ex); err != nil {
+	if err := json.NewDecoder(r).Decode(&ex); err != nil {
 		writeJSON(w, http.StatusBadRequest, jsonMap{"success": false, "error": "not an export: " + err.Error()})
 		return
 	}
@@ -115,7 +132,7 @@ func (a *Admin) importClassifications(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, jsonMap{"success": false, "error": "an export of version " + strconv.Itoa(ex.Version) + ", not " + strconv.Itoa(classify.ExportVersion)})
 		return
 	}
-	rep, err := NewClassService(a.db).Import(ex.Items)
+	rep, err := NewClassService(d).Import(ex.Items)
 	if err != nil {
 		slog.Error("importing classifications", "err", err)
 		writeJSON(w, http.StatusInternalServerError, jsonMap{"success": false, "error": err.Error()})
@@ -131,6 +148,27 @@ func (a *Admin) importClassifications(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, jsonMap{"success": true, "message": msg, "report": rep})
+}
+
+// newToken makes the token of the api, which is only ever shown in this answer.
+func (a *Admin) newToken(w http.ResponseWriter, r *http.Request) {
+	token, err := NewTokenService(a.db).New()
+	if err != nil {
+		slog.Error("making an api token", "err", err)
+		writeJSON(w, http.StatusInternalServerError, jsonMap{"success": false, "error": err.Error()})
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, jsonMap{"success": true, "token": token})
+}
+
+func (a *Admin) revokeToken(w http.ResponseWriter, r *http.Request) {
+	if err := NewTokenService(a.db).Revoke(); err != nil {
+		slog.Error("revoking the api token", "err", err)
+		writeJSON(w, http.StatusInternalServerError, jsonMap{"success": false, "error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, jsonMap{"success": true, "message": "Revoked"})
 }
 
 // A SearchTile is a photo found by a search.

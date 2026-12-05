@@ -28,6 +28,16 @@
     <button type="button" class="save-button" id="places-refresh"{{if .places.Busy}} disabled{{end}}>Refresh</button>
 </p>
 
+<table class="classify-models">
+    <tr><th>API token</th><th>Created</th><th>Used</th></tr>
+    {{with .token}}<tr><td></td><td>{{.Created}}</td><td>{{.Used}}</td></tr>{{end}}
+</table>
+<p><input type="text" id="api-token" class="photo-title-input" readonly hidden></p>
+<p>
+    <button type="button" class="save-button" id="token-new"{{if .token}} data-replaces="true"{{end}}>New</button>
+    {{if .token}}<button type="button" class="save-button" id="token-revoke">Revoke</button>{{end}}
+</p>
+
 <script src="/static/upload.js"></script>
 <script>
 $(() => {
@@ -61,5 +71,24 @@ $(() => {
     $('#places-rescan').on('click', () => post('rescan', () => setTimeout(() => window.location.reload(), 800)));
     $('#places-refresh').on('click', () => post('refresh', follow));
     {{if .places.Busy}}follow();{{end}}
+
+    const token = (what) => fetch('/admin/gallery/token/' + what + '/', {method: 'POST'})
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) { throw new Error(res.error || 'failed'); }
+            return res;
+        })
+        .catch(err => { $.flash(err.message, 'error'); throw err; });
+    $('#token-new').on('click', function() {
+        if (this.dataset.replaces && !confirm('Replace the token?')) { return; }
+        token('new').then(res => {
+            this.dataset.replaces = 'true';
+            $('#api-token').val(res.token).prop('hidden', false).trigger('select');
+        });
+    });
+    $('#token-revoke').on('click', () => {
+        if (!confirm('Revoke the token?')) { return; }
+        token('revoke').then(() => window.location.reload());
+    });
 });
 </script>

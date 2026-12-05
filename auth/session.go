@@ -45,6 +45,7 @@ func (s *SessionManager) RequireAuthenticatedRedirect(url string) func(http.Hand
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if !s.IsAuthenticated(r) {
 				http.Redirect(w, r, fmt.Sprintf("%s?redirect=%s", loginUrl, url), http.StatusFound)
+				return
 			}
 			next.ServeHTTP(w, r)
 		})

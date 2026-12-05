@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jmoiron/monet/pkg/orient"
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 )
@@ -171,13 +172,13 @@ func LookAt(data []byte, orientation int) (*Image, error) {
 
 	// shrink first, so that the orientation work is done on few pixels
 	if max(cfg.Width, cfg.Height) > largeEdge {
-		large := orient(shrink(src, largeEdge), orientation)
+		large := orient.Apply(shrink(src, largeEdge), orientation)
 		if img.Large, err = encodeJPEG(large); err != nil {
 			return nil, err
 		}
 		src = large
 	} else {
-		src = orient(src, orientation)
+		src = orient.Apply(src, orientation)
 	}
 	if img.Thumb, err = encodeJPEG(shrink(src, thumbEdge)); err != nil {
 		return nil, err
@@ -201,44 +202,6 @@ func shrink(img image.Image, edge int) image.Image {
 	}
 	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
 	xdraw.CatmullRom.Scale(dst, dst.Bounds(), img, b, xdraw.Over, nil)
-	return dst
-}
-
-// orient turns img so that it is shown the right way up, given its EXIF
-// orientation (the numbers are those of the spec).
-func orient(img image.Image, o int) image.Image {
-	if o < 2 || o > 8 {
-		return img
-	}
-	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	dw, dh := w, h
-	if o >= 5 {
-		dw, dh = h, w
-	}
-	dst := image.NewNRGBA(image.Rect(0, 0, dw, dh))
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			var nx, ny int
-			switch o {
-			case 2: // mirrored
-				nx, ny = w-1-x, y
-			case 3: // upside down
-				nx, ny = w-1-x, h-1-y
-			case 4: // flipped
-				nx, ny = x, h-1-y
-			case 5: // transposed
-				nx, ny = y, x
-			case 6: // a quarter turn clockwise
-				nx, ny = h-1-y, x
-			case 7: // transversed
-				nx, ny = h-1-y, w-1-x
-			case 8: // a quarter turn counterclockwise
-				nx, ny = y, w-1-x
-			}
-			dst.Set(nx, ny, img.At(b.Min.X+x, b.Min.Y+y))
-		}
-	}
 	return dst
 }
 
